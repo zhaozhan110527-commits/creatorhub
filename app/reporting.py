@@ -84,7 +84,9 @@ def _text(value: Any) -> str:
     character, so scraped content never crashes openpyxl or becomes a formula.
     """
     result = _clean_xml_text(value)
-    if result[:1] in ("=", "+", "-", "@"):
+    # Spreadsheet apps trim leading whitespace when importing CSV, so a
+    # title like "\t=2+5" or " =2+5" is a formula too, not just "=2+5".
+    if result.lstrip(" \t\r\n")[:1] in ("=", "+", "-", "@"):
         return "'" + result
     return result
 

@@ -1960,14 +1960,16 @@ def export_work_trend_csv(watch_id: int, item_id: str, days: int = 90):
         "评论数", "评论新增", "收藏数", "收藏新增", "分享数", "分享新增",
         "采样间隔(秒)", "基线点", "停机断档", "平台近似值", "采集源",
     ])
-    safe_title = str(tracked.title or tracked.item_id).replace("\r", " ").replace("\n", " ")
-    if safe_title[:1] in ("=", "+", "-", "@"):
-        safe_title = "'" + safe_title
+    from app.reporting import _text as _csv_safe_text
+
+    safe_title = _csv_safe_text(
+        str(tracked.title or tracked.item_id).replace("\r", " ").replace("\n", " ")
+    )
     for sp in snaps:
         local_ts = (sp.captured_at + timedelta(hours=8)).strftime("%Y-%m-%d %H:%M:%S") if sp.captured_at else ""
         writer.writerow([
             local_ts,
-            tracked.item_id,
+            _csv_safe_text(tracked.item_id),
             safe_title,
             "" if sp.play_count is None else sp.play_count,
             "" if sp.play_delta is None else sp.play_delta,
@@ -1985,7 +1987,7 @@ def export_work_trend_csv(watch_id: int, item_id: str, days: int = 90):
             "是" if sp.is_baseline else "",
             "是" if sp.is_gap_break else "",
             "是" if sp.is_approx else "",
-            sp.source or "",
+            _csv_safe_text(sp.source or ""),
         ])
     raw_bytes = ("\ufeff" + buf.getvalue()).encode("utf-8")
     safe_id = "".join(ch for ch in item_id if ch.isalnum() or ch in ("-", "_"))[:40] or "work"
